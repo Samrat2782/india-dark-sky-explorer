@@ -148,8 +148,9 @@
     }
 
     async function initMap() {
+      // Complete All-India States GeoJSON (Includes full J&K and Ladakh)
       const ghHost = ['raw', 'githubusercontent', 'com'].join('.');
-      const indiaUrl = ['https:/', ghHost, 'geohacker', 'india', 'master', 'state', 'india_state.geojson'].join('/');
+      const indiaUrl = ['https:/', ghHost, 'udit-001', 'india-maps-data', 'main', 'geojson', 'india.geojson'].join('/');
       try {
         const res = await fetch(indiaUrl);
         indiaGeoJson = await res.json();
@@ -193,13 +194,31 @@
         return { data: await outBlob.arrayBuffer() };
       });
 
-      const host = ['basemaps', 'cartocdn', 'com'].join('.');
-      const labelsTiles = ['https:/', host, 'dark_only_labels', '{z}', '{x}', '{y}.png'].join('/');
+      // Clean major city labels GeoJSON (Zero watermarked third-party tiles!)
+      const majorCities = {
+        type: 'FeatureCollection',
+        features: [
+          { type: 'Feature', properties: { name: 'New Delhi' }, geometry: { type: 'Point', coordinates: [77.21, 28.61] } },
+          { type: 'Feature', properties: { name: 'Mumbai' }, geometry: { type: 'Point', coordinates: [72.87, 19.07] } },
+          { type: 'Feature', properties: { name: 'Bengaluru' }, geometry: { type: 'Point', coordinates: [77.59, 12.97] } },
+          { type: 'Feature', properties: { name: 'Chennai' }, geometry: { type: 'Point', coordinates: [80.27, 13.08] } },
+          { type: 'Feature', properties: { name: 'Kolkata' }, geometry: { type: 'Point', coordinates: [88.36, 22.57] } },
+          { type: 'Feature', properties: { name: 'Hyderabad' }, geometry: { type: 'Point', coordinates: [78.48, 17.38] } },
+          { type: 'Feature', properties: { name: 'Ahmedabad' }, geometry: { type: 'Point', coordinates: [72.57, 23.02] } },
+          { type: 'Feature', properties: { name: 'Pune' }, geometry: { type: 'Point', coordinates: [73.85, 18.52] } },
+          { type: 'Feature', properties: { name: 'Jaipur' }, geometry: { type: 'Point', coordinates: [75.78, 26.91] } },
+          { type: 'Feature', properties: { name: 'Lucknow' }, geometry: { type: 'Point', coordinates: [80.94, 26.84] } },
+          { type: 'Feature', properties: { name: 'Hanle Dark Sky Reserve' }, geometry: { type: 'Point', coordinates: [78.96, 32.77] } },
+          { type: 'Feature', properties: { name: 'Guwahati' }, geometry: { type: 'Point', coordinates: [91.73, 26.14] } },
+          { type: 'Feature', properties: { name: 'Kochi' }, geometry: { type: 'Point', coordinates: [76.26, 9.93] } }
+        ]
+      };
 
       map = new maplibregl.Map({
         container: 'map',
         style: {
           version: 8,
+          glyphs: ['https:/', 'demotiles.maplibre.org', 'font', '{fontstack}', '{range}.pbf'].join('/'),
           sources: {
             'india-shp': {
               type: 'geojson',
@@ -212,10 +231,9 @@
               minzoom: 4,
               maxzoom: 8
             },
-            'city-labels': {
-              type: 'raster',
-              tiles: [labelsTiles],
-              tileSize: 256
+            'city-points': {
+              type: 'geojson',
+              data: majorCities
             }
           },
           layers: [
@@ -225,11 +243,39 @@
             { id: 'bortle-halo-layer', type: 'raster', source: 'bortle-tiles', paint: { 'raster-opacity': 0.96, 'raster-saturation': 0.35, 'raster-contrast': 0.15 } },
             { id: 'india-glow', type: 'line', source: 'india-shp', paint: { 'line-color': '#38bdf8', 'line-width': 3.5, 'line-blur': 4, 'line-opacity': 0.45 } },
             { id: 'india-outline', type: 'line', source: 'india-shp', paint: { 'line-color': '#38bdf8', 'line-width': 1.1, 'line-opacity': 0.85 } },
-            { id: 'labels', type: 'raster', source: 'city-labels', paint: { 'raster-opacity': 0.85 } }
+            {
+              id: 'city-dots',
+              type: 'circle',
+              source: 'city-points',
+              paint: {
+                'circle-radius': 3,
+                'circle-color': '#ffffff',
+                'circle-opacity': 0.85,
+                'circle-stroke-width': 1,
+                'circle-stroke-color': '#020308'
+              }
+            },
+            {
+              id: 'city-labels',
+              type: 'symbol',
+              source: 'city-points',
+              layout: {
+                'text-field': ['get', 'name'],
+                'text-font': ['Open Sans Semibold'],
+                'text-size': 11,
+                'text-offset': [0, 0.9],
+                'text-anchor': 'top'
+              },
+              paint: {
+                'text-color': '#e2e8f0',
+                'text-halo-color': '#020308',
+                'text-halo-width': 1.5
+              }
+            }
           ]
         },
-        center: [82.5, 22.0],
-        zoom: 4.3,
+        center: [82.5, 22.5],
+        zoom: 4.2,
         pitch: 32,
         bearing: -5
       });
@@ -305,7 +351,7 @@
           title: 'Mumbai & Western Coast', badge: 'Bortle 9 • Coastal Glare', desc: 'Intense coastal urban radiance.' },
         { lng: 80.27, lat: 13.08, zoom: 7.6, pitch: 45, bearing: -15, duration: 4500,
           title: 'Chennai & Southern Peninsula', badge: 'Bortle 8–9 • Coromandel Core', desc: 'Bright coastal dome contrasting with Western Ghats.' },
-        { lng: 82.50, lat: 22.00, zoom: 4.3, pitch: 32, bearing: -5, duration: 4000,
+        { lng: 82.50, lat: 22.50, zoom: 4.2, pitch: 32, bearing: -5, duration: 4000,
           title: 'All-India Nighttime Radiance', badge: 'NASA VIIRS Black Marble', desc: 'Click any location in India to inspect stargazing visibility.' }
       ];
 
