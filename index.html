@@ -6,11 +6,11 @@
   <title>India Dark Sky & Bortle Halo Explorer</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
-    body, html { width: 100%; height: 100%; background: #020308; overflow: hidden; }
+    body, html { width: 100%; height: 100%; background: #03050a; overflow: hidden; }
     #map { width: 100vw; height: 100vh; }
 
     .hud-card {
-      position: absolute; top: 20px; left: 20px; width: 340px;
+      position: absolute; top: 20px; left: 20px; width: 345px;
       background: rgba(8, 10, 18, 0.85); backdrop-filter: blur(14px);
       border: 1px solid rgba(168, 85, 247, 0.35); border-radius: 16px;
       padding: 18px; color: #f1f5f9; z-index: 10;
@@ -70,7 +70,7 @@
 
   <div class="hud-card" id="hudCard">
     <h1>🌌 India Dark Sky & Bortle Halo</h1>
-    <p>NASA VIIRS nighttime radiance & stargazing visibility across India.</p>
+    <p>NASA VIIRS nighttime radiance & stargazing visibility across India & Islands.</p>
 
     <div class="legend-bar"></div>
     <div class="legend-labels">
@@ -92,12 +92,13 @@
     <div class="presets">
       <button class="pill" onclick="flyToSpot(77.21, 28.61, 7.6, 45, -10, 'Delhi NCR Halo', 'Bortle 9 • Severe Skyglow', 'Largest inland light dome in Northern India.')">🏙️ Delhi NCR</button>
       <button class="pill" onclick="flyToSpot(78.96, 32.77, 7.8, 50, 10, 'Hanle Dark Sky Reserve', 'Bortle 1 • India’s 1st Dark Sky Sanctuary', 'Pristine Himalayan skies at 4,500m elevation.')">🔭 Hanle (Ladakh)</button>
+      <button class="pill" onclick="flyToSpot(72.64, 10.57, 7.8, 45, 8, 'Lakshadweep Islands', 'Bortle 1–2 • Coral Atoll Dark Sky', 'Minimal island lighting surrounded by dark Arabian Sea.')">🏝️ Lakshadweep</button>
       <button class="pill" onclick="flyToSpot(72.87, 19.07, 7.8, 45, 15, 'Mumbai Metro', 'Bortle 9 • Coastal Glare', 'Dense urban radiance along the Konkan coast.')">💡 Mumbai</button>
       <button class="pill" onclick="flyToSpot(80.27, 13.08, 7.8, 45, -15, 'Chennai Metro', 'Bortle 8–9 • Coromandel Core', 'Bright coastal light dome radiating inland.')">🌊 Chennai</button>
       <button class="pill" onclick="flyToSpot(88.36, 22.57, 7.6, 45, 12, 'Kolkata & Gangetic Plain', 'Bortle 8–9 • Dense Corridor', 'Continuous settlement glow across Bengal.')">✨ Kolkata</button>
     </div>
 
-    <button class="tour-btn" id="tourBtn" onclick="startAutoTour()">🎬 Play All-India Auto-Tour (28s)</button>
+    <button class="tour-btn" id="tourBtn" onclick="startAutoTour()">🎬 Play All-India Auto-Tour (30s)</button>
 
     <div class="score-box" id="scoreBox">
       <span class="bortle-badge">Click anywhere in India</span>
@@ -108,6 +109,7 @@
   <script>
     let map;
     let indiaGeoJson = null;
+    let worldGeoJson = null;
 
     const mlCss = document.createElement('link');
     mlCss.rel = 'stylesheet';
@@ -148,14 +150,18 @@
     }
 
     async function initMap() {
-      // Complete All-India States GeoJSON (Includes full J&K and Ladakh)
       const ghHost = ['raw', 'githubusercontent', 'com'].join('.');
-      const indiaUrl = ['https:/', ghHost, 'udit-001', 'india-maps-data', 'main', 'geojson', 'india.geojson'].join('/');
+      // 1. Complete All-India GeoJSON (Includes Lakshadweep, Andaman & Nicobar, J&K, and Ladakh)
+      const indiaUrl = ['https:/', ghHost, 'datameet', 'maps', 'master', 'Country', 'india-osm.geojson'].join('/');
+      // 2. World Countries GeoJSON for dark-grey surrounding landmasses
+      const worldUrl = ['https:/', ghHost, 'johan', 'world.geo.json', 'master', 'countries.geo.json'].join('/');
+
       try {
-        const res = await fetch(indiaUrl);
-        indiaGeoJson = await res.json();
+        const [indRes, wldRes] = await Promise.all([fetch(indiaUrl), fetch(worldUrl)]);
+        indiaGeoJson = await indRes.json();
+        worldGeoJson = await wldRes.json();
       } catch (err) {
-        console.warn('India boundary fetch warning:', err);
+        console.warn('Boundary fetch warning:', err);
       }
 
       maplibregl.addProtocol('indiaclip', async (params, abortController) => {
@@ -194,23 +200,38 @@
         return { data: await outBlob.arrayBuffer() };
       });
 
-      // Clean major city labels GeoJSON (Zero watermarked third-party tiles!)
+      // Expanded list of 26 major cities & dark-sky landmarks across India & Islands
       const majorCities = {
         type: 'FeatureCollection',
         features: [
-          { type: 'Feature', properties: { name: 'New Delhi' }, geometry: { type: 'Point', coordinates: [77.21, 28.61] } },
-          { type: 'Feature', properties: { name: 'Mumbai' }, geometry: { type: 'Point', coordinates: [72.87, 19.07] } },
-          { type: 'Feature', properties: { name: 'Bengaluru' }, geometry: { type: 'Point', coordinates: [77.59, 12.97] } },
-          { type: 'Feature', properties: { name: 'Chennai' }, geometry: { type: 'Point', coordinates: [80.27, 13.08] } },
-          { type: 'Feature', properties: { name: 'Kolkata' }, geometry: { type: 'Point', coordinates: [88.36, 22.57] } },
-          { type: 'Feature', properties: { name: 'Hyderabad' }, geometry: { type: 'Point', coordinates: [78.48, 17.38] } },
-          { type: 'Feature', properties: { name: 'Ahmedabad' }, geometry: { type: 'Point', coordinates: [72.57, 23.02] } },
-          { type: 'Feature', properties: { name: 'Pune' }, geometry: { type: 'Point', coordinates: [73.85, 18.52] } },
-          { type: 'Feature', properties: { name: 'Jaipur' }, geometry: { type: 'Point', coordinates: [75.78, 26.91] } },
-          { type: 'Feature', properties: { name: 'Lucknow' }, geometry: { type: 'Point', coordinates: [80.94, 26.84] } },
-          { type: 'Feature', properties: { name: 'Hanle Dark Sky Reserve' }, geometry: { type: 'Point', coordinates: [78.96, 32.77] } },
-          { type: 'Feature', properties: { name: 'Guwahati' }, geometry: { type: 'Point', coordinates: [91.73, 26.14] } },
-          { type: 'Feature', properties: { name: 'Kochi' }, geometry: { type: 'Point', coordinates: [76.26, 9.93] } }
+          { type: 'Feature', properties: { name: 'New Delhi', tier: 1 }, geometry: { type: 'Point', coordinates: [77.21, 28.61] } },
+          { type: 'Feature', properties: { name: 'Mumbai', tier: 1 }, geometry: { type: 'Point', coordinates: [72.87, 19.07] } },
+          { type: 'Feature', properties: { name: 'Bengaluru', tier: 1 }, geometry: { type: 'Point', coordinates: [77.59, 12.97] } },
+          { type: 'Feature', properties: { name: 'Chennai', tier: 1 }, geometry: { type: 'Point', coordinates: [80.27, 13.08] } },
+          { type: 'Feature', properties: { name: 'Kolkata', tier: 1 }, geometry: { type: 'Point', coordinates: [88.36, 22.57] } },
+          { type: 'Feature', properties: { name: 'Hyderabad', tier: 1 }, geometry: { type: 'Point', coordinates: [78.48, 17.38] } },
+          { type: 'Feature', properties: { name: 'Ahmedabad', tier: 1 }, geometry: { type: 'Point', coordinates: [72.57, 23.02] } },
+          { type: 'Feature', properties: { name: 'Pune', tier: 2 }, geometry: { type: 'Point', coordinates: [73.85, 18.52] } },
+          { type: 'Feature', properties: { name: 'Jaipur', tier: 2 }, geometry: { type: 'Point', coordinates: [75.78, 26.91] } },
+          { type: 'Feature', properties: { name: 'Lucknow', tier: 2 }, geometry: { type: 'Point', coordinates: [80.94, 26.84] } },
+          { type: 'Feature', properties: { name: 'Hanle Dark Sky Reserve', tier: 1 }, geometry: { type: 'Point', coordinates: [78.96, 32.77] } },
+          { type: 'Feature', properties: { name: 'Leh', tier: 2 }, geometry: { type: 'Point', coordinates: [77.57, 34.15] } },
+          { type: 'Feature', properties: { name: 'Srinagar', tier: 2 }, geometry: { type: 'Point', coordinates: [74.79, 34.08] } },
+          { type: 'Feature', properties: { name: 'Chandigarh', tier: 2 }, geometry: { type: 'Point', coordinates: [76.77, 30.73] } },
+          { type: 'Feature', properties: { name: 'Varanasi', tier: 2 }, geometry: { type: 'Point', coordinates: [82.97, 25.31] } },
+          { type: 'Feature', properties: { name: 'Patna', tier: 2 }, geometry: { type: 'Point', coordinates: [85.13, 25.59] } },
+          { type: 'Feature', properties: { name: 'Bhopal', tier: 2 }, geometry: { type: 'Point', coordinates: [77.41, 23.25] } },
+          { type: 'Feature', properties: { name: 'Indore', tier: 2 }, geometry: { type: 'Point', coordinates: [75.85, 22.71] } },
+          { type: 'Feature', properties: { name: 'Nagpur', tier: 2 }, geometry: { type: 'Point', coordinates: [79.08, 21.14] } },
+          { type: 'Feature', properties: { name: 'Surat', tier: 2 }, geometry: { type: 'Point', coordinates: [72.83, 21.17] } },
+          { type: 'Feature', properties: { name: 'Visakhapatnam', tier: 2 }, geometry: { type: 'Point', coordinates: [83.21, 17.68] } },
+          { type: 'Feature', properties: { name: 'Bhubaneswar', tier: 2 }, geometry: { type: 'Point', coordinates: [85.82, 20.29] } },
+          { type: 'Feature', properties: { name: 'Guwahati', tier: 2 }, geometry: { type: 'Point', coordinates: [91.73, 26.14] } },
+          { type: 'Feature', properties: { name: 'Coimbatore', tier: 2 }, geometry: { type: 'Point', coordinates: [76.95, 11.01] } },
+          { type: 'Feature', properties: { name: 'Kochi', tier: 2 }, geometry: { type: 'Point', coordinates: [76.26, 9.93] } },
+          { type: 'Feature', properties: { name: 'Thiruvananthapuram', tier: 2 }, geometry: { type: 'Point', coordinates: [76.93, 8.52] } },
+          { type: 'Feature', properties: { name: 'Kavaratti (Lakshadweep)', tier: 1 }, geometry: { type: 'Point', coordinates: [72.64, 10.57] } },
+          { type: 'Feature', properties: { name: 'Port Blair (Andaman)', tier: 1 }, geometry: { type: 'Point', coordinates: [92.72, 11.62] } }
         ]
       };
 
@@ -220,6 +241,10 @@
           version: 8,
           glyphs: ['https:/', 'demotiles.maplibre.org', 'font', '{fontstack}', '{range}.pbf'].join('/'),
           sources: {
+            'world-shp': {
+              type: 'geojson',
+              data: worldGeoJson || { type: 'FeatureCollection', features: [] }
+            },
             'india-shp': {
               type: 'geojson',
               data: indiaGeoJson || { type: 'FeatureCollection', features: [] }
@@ -237,18 +262,41 @@
             }
           },
           layers: [
-            { id: 'bg-void', type: 'background', paint: { 'background-color': '#020308' } },
-            { id: 'india-fill', type: 'fill', source: 'india-shp', paint: { 'fill-color': '#0c1838', 'fill-opacity': 0.95 } },
-            { id: 'india-states', type: 'line', source: 'india-shp', paint: { 'line-color': '#1e293b', 'line-width': 0.8, 'line-opacity': 0.75 } },
+            // Deep space/ocean black
+            { id: 'bg-void', type: 'background', paint: { 'background-color': '#03050a' } },
+            // Dark-grey World Basemap for surrounding countries & continents
+            {
+              id: 'world-land',
+              type: 'fill',
+              source: 'world-shp',
+              paint: {
+                'fill-color': '#121622',
+                'fill-opacity': 0.95
+              }
+            },
+            {
+              id: 'world-borders',
+              type: 'line',
+              source: 'world-shp',
+              paint: {
+                'line-color': '#1e2536',
+                'line-width': 0.8
+              }
+            },
+            // India Polygon Base Fill (Includes Lakshadweep & Andaman Islands)
+            { id: 'india-fill', type: 'fill', source: 'india-shp', paint: { 'fill-color': '#0c1838', 'fill-opacity': 0.96 } },
+            // Clipped VIIRS Light Pollution Layer
             { id: 'bortle-halo-layer', type: 'raster', source: 'bortle-tiles', paint: { 'raster-opacity': 0.96, 'raster-saturation': 0.35, 'raster-contrast': 0.15 } },
+            // Outer Glowing India Coastline & Island Borders
             { id: 'india-glow', type: 'line', source: 'india-shp', paint: { 'line-color': '#38bdf8', 'line-width': 3.5, 'line-blur': 4, 'line-opacity': 0.45 } },
             { id: 'india-outline', type: 'line', source: 'india-shp', paint: { 'line-color': '#38bdf8', 'line-width': 1.1, 'line-opacity': 0.85 } },
+            // Crisp City Markers & Labels
             {
               id: 'city-dots',
               type: 'circle',
               source: 'city-points',
               paint: {
-                'circle-radius': 3,
+                'circle-radius': ['case', ['==', ['get', 'tier'], 1], 3.5, 2.2],
                 'circle-color': '#ffffff',
                 'circle-opacity': 0.85,
                 'circle-stroke-width': 1,
@@ -262,9 +310,10 @@
               layout: {
                 'text-field': ['get', 'name'],
                 'text-font': ['Open Sans Semibold'],
-                'text-size': 11,
-                'text-offset': [0, 0.9],
-                'text-anchor': 'top'
+                'text-size': ['case', ['==', ['get', 'tier'], 1], 11.5, 10],
+                'text-offset': [0, 0.85],
+                'text-anchor': 'top',
+                'text-allow-overlap': false
               },
               paint: {
                 'text-color': '#e2e8f0',
@@ -274,10 +323,10 @@
             }
           ]
         },
-        center: [82.5, 22.5],
-        zoom: 4.2,
-        pitch: 32,
-        bearing: -5
+        center: [82.0, 21.5],
+        zoom: 4.1,
+        pitch: 30,
+        bearing: -4
       });
 
       const urbanCores = [
@@ -325,7 +374,6 @@
       map.setPaintProperty('india-fill', 'fill-color', fillColor);
       map.setPaintProperty('india-glow', 'line-color', glowColor);
       map.setPaintProperty('india-outline', 'line-color', glowColor);
-      map.setPaintProperty('india-states', 'line-color', stateColor);
     }
 
     function flyToSpot(lng, lat, zoom, pitch, bearing, title, badge, desc, duration = 2500) {
@@ -343,15 +391,15 @@
       btn.style.display = 'none';
 
       const stops = [
-        { lng: 77.21, lat: 28.61, zoom: 7.4, pitch: 45, bearing: -12, duration: 4500,
+        { lng: 77.21, lat: 28.61, zoom: 7.4, pitch: 45, bearing: -12, duration: 4200,
           title: 'Delhi NCR & Indo-Gangetic Glow', badge: 'Bortle 9 • Severe Skyglow', desc: 'Massive urban light corridor across Northern India.' },
-        { lng: 78.96, lat: 32.77, zoom: 7.6, pitch: 52, bearing: 15, duration: 5000,
+        { lng: 78.96, lat: 32.77, zoom: 7.6, pitch: 52, bearing: 15, duration: 4500,
           title: 'Hanle Dark Sky Reserve (Ladakh)', badge: 'Bortle 1 • Pristine Sanctuary', desc: 'Zero light pollution at 4,500m in the Himalayas.' },
-        { lng: 72.87, lat: 19.07, zoom: 7.6, pitch: 45, bearing: 15, duration: 4500,
-          title: 'Mumbai & Western Coast', badge: 'Bortle 9 • Coastal Glare', desc: 'Intense coastal urban radiance.' },
-        { lng: 80.27, lat: 13.08, zoom: 7.6, pitch: 45, bearing: -15, duration: 4500,
+        { lng: 72.64, lat: 10.57, zoom: 7.6, pitch: 45, bearing: 8, duration: 4500,
+          title: 'Lakshadweep Archipelago', badge: 'Bortle 1–2 • Coral Atoll Skies', desc: 'Minimal island glow surrounded by dark ocean.' },
+        { lng: 80.27, lat: 13.08, zoom: 7.6, pitch: 45, bearing: -15, duration: 4200,
           title: 'Chennai & Southern Peninsula', badge: 'Bortle 8–9 • Coromandel Core', desc: 'Bright coastal dome contrasting with Western Ghats.' },
-        { lng: 82.50, lat: 22.50, zoom: 4.2, pitch: 32, bearing: -5, duration: 4000,
+        { lng: 82.00, lat: 21.50, zoom: 4.1, pitch: 30, bearing: -4, duration: 3800,
           title: 'All-India Nighttime Radiance', badge: 'NASA VIIRS Black Marble', desc: 'Click any location in India to inspect stargazing visibility.' }
       ];
 
